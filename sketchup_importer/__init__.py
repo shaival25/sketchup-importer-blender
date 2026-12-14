@@ -437,19 +437,19 @@ class SceneImporter:
                 default_shader_alpha = default_shader.inputs["Alpha"]
                 default_shader_alpha.default_value = round((a / 255.0), 2)
                 if tex:
-                    tex_name = tex.name.split(os.path.sep)[-1]
-                    temp_dir = tempfile.gettempdir()
-                    skp_fname = self.filepath.split(os.path.sep)[-1].split(".")[0]
-                    temp_dir += os.path.sep + skp_fname
-                    if not os.path.isdir(temp_dir):
-                        os.mkdir(temp_dir)
-                    temp_file_path = os.path.join(temp_dir, tex_name)
-                    # skp_log(f"Texture saved temporarily at {temp_file_path}")
-                    tex.write(temp_file_path)
-                    img = bpy.data.images.load(temp_file_path)
-                    img.pack()
-                    # os.remove(temp_file_path)
-                    shutil.rmtree(temp_dir)
+                    # The texture name comes from the .skp file: keep only a plain file name,
+                    # and write it into a private folder created for this texture alone.
+                    tex_name = os.path.basename(tex.name.replace("\\", "/"))
+                    tex_name = "".join(c for c in tex_name if c.isalnum() or c in "._- ").strip(" .")
+                    tex_name = tex_name or "texture.png"
+                    temp_dir = tempfile.mkdtemp(prefix="skp_tex_")
+                    try:
+                        temp_file_path = os.path.join(temp_dir, tex_name)
+                        tex.write(temp_file_path)
+                        img = bpy.data.images.load(temp_file_path)
+                        img.pack()
+                    finally:
+                        shutil.rmtree(temp_dir, ignore_errors=True)
                     # if self.render_engine == 'CYCLES':
                     #    bmat.use_nodes = True
                     tex_node = bmat.node_tree.nodes.new("ShaderNodeTexImage")
